@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>进度追踪</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 40px;
+            font-size: 2.5rem;
+            font-weight: 300;
+        }
+
+        .add-form {
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+            margin-bottom: 40px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .form-group label {
+            font-size: 0.85rem;
+            color: #666;
+            font-weight: 500;
+        }
+
+        .form-group input {
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-group input[type="number"] {
+            width: 100%;
+        }
+
+        .btn {
+            padding: 12px 32px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            white-space: nowrap;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-danger {
+            background: #ff6b6b;
+            color: white;
+            padding: 6px 12px;
+            font-size: 0.85rem;
+        }
+
+        .btn-success {
+            background: #51cf66;
+            color: white;
+            padding: 8px 16px;
+            font-size: 0.9rem;
+        }
+
+        .goals-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 25px;
+        }
+
+        .goal-card {
+            background: white;
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            transition: transform 0.3s, box-shadow 0.3s;
+            position: relative;
+        }
+
+        .goal-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .goal-card.completed {
+            background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+        }
+
+        .goal-card.completed::before {
+            content: '✓ 已完成';
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: #28a745;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .goal-header {
+            margin-bottom: 20px;
+        }
+
+        .goal-name {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+            word-break: break-word;
+        }
+
+        .goal-target {
+            font-size: 0.9rem;
+            color: #888;
+        }
+
+        .progress-container {
+            position: relative;
+            width: 160px;
+            height: 160px;
+            margin: 0 auto 20px;
+        }
+
+        .progress-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .progress-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+
+        .progress-percent {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #333;
+            line-height: 1;
+        }
+
+        .progress-numbers {
+            font-size: 0.8rem;
+            color: #888;
+            margin-top: 4px;
+        }
+
+        .update-section {
+            margin-top: 15px;
+        }
+
+        .update-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .update-input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+
+        .update-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .goal-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+        }
+
+        .goal-card.completed .goal-footer {
+            border-top-color: #b8dabc;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: white;
+            padding: 60px 20px;
+        }
+
+        .empty-state h2 {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            font-weight: 400;
+        }
+
+        .empty-state p {
+            opacity: 0.8;
+        }
+
+        @media (max-width: 600px) {
+            .add-form {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .btn {
+                width: 100%;
+            }
+
+            h1 {
+                font-size: 1.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 进度追踪</h1>
+
+        <form class="add-form" id="addForm">
+            <div class="form-group">
+                <label for="goalName">目标名称</label>
+                <input type="text" id="goalName" placeholder="例如：读完一本书" required>
+            </div>
+            <div class="form-group">
+                <label for="goalTotal">总量</label>
+                <input type="number" id="goalTotal" placeholder="例如：1000" min="1" step="any" required>
+            </div>
+            <div class="form-group">
+                <label for="goalUnit">单位</label>
+                <input type="text" id="goalUnit" placeholder="例如：页" required>
+            </div>
+            <button type="submit" class="btn btn-primary">添加目标</button>
+        </form>
+
+        <div class="goals-grid" id="goalsGrid"></div>
+        <div class="empty-state" id="emptyState" style="display: none;">
+            <h2>还没有目标</h2>
+            <p>添加一个目标开始追踪你的进度吧！</p>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'progress_tracker_goals';
+        let goals = [];
+
+        function loadGoals() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try {
+                    goals = JSON.parse(saved);
+                } catch (e) {
+                    goals = [];
+                }
+            }
+        }
+
+        function saveGoals() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(goals));
+        }
+
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+
+        function drawProgressRing(canvas, current, total, completed) {
+            const ctx = canvas.getContext('2d');
+            const size = canvas.width;
+            const lineWidth = 14;
+            const center = size / 2;
+            const radius = center - lineWidth / 2;
+
+            ctx.clearRect(0, 0, size, size);
+
+            const progress = total > 0 ? Math.min(current / total, 1) : 0;
+
+            ctx.beginPath();
+            ctx.arc(center, center, radius, 0, Math.PI * 2);
+            ctx.strokeStyle = '#e0e0e0';
+            ctx.lineWidth = lineWidth;
+            ctx.stroke();
+
+            const startAngle = -Math.PI / 2;
+            const endAngle = startAngle + Math.PI * 2 * progress;
+
+            ctx.beginPath();
+            ctx.arc(center, center, radius, startAngle, endAngle);
+            ctx.lineWidth = lineWidth;
+            ctx.lineCap = 'round';
+
+            if (completed) {
+                ctx.strokeStyle = '#28a745';
+            } else {
+                const gradient = ctx.createLinearGradient(0, 0, size, size);
+                gradient.addColorStop(0, '#667eea');
+                gradient.addColorStop(1, '#764ba2');
+                ctx.strokeStyle = gradient;
+            }
+
+            ctx.stroke();
+        }
+
+        function createGoalCard(goal) {
+            const completed = goal.current >= goal.total;
+            const card = document.createElement('div');
+            card.className = 'goal-card' + (completed ? ' completed' : '');
+            card.dataset.id = goal.id;
+
+            const progress = goal.total > 0 ? Math.min(goal.current / goal.total, 1) : 0;
+            const percent = Math.round(progress * 100);
+
+            card.innerHTML = `
+                <div class="goal-header">
+                    <div class="goal-name">${escapeHtml(goal.name)}</div>
+                    <div class="goal-target">目标：${goal.total} ${escapeHtml(goal.unit)}</div>
+                </div>
+                <div class="progress-container">
+                    <canvas class="progress-canvas" width="160" height="160"></canvas>
+                    <div class="progress-text">
+                        <div class="progress-percent">${percent}%</div>
+                        <div class="progress-numbers">${goal.current} / ${goal.total} ${escapeHtml(goal.unit)}</div>
+                    </div>
+                </div>
+                <div class="update-section">
+                    <div class="update-row">
+                        <input type="number" class="update-input" placeholder="更新当前完成量" value="${goal.current}" min="0" step="any">
+                        <button class="btn btn-success update-btn">更新</button>
+                    </div>
+                </div>
+                <div class="goal-footer">
+                    <span style="color: #888; font-size: 0.85rem;">
+                        创建于 ${new Date(goal.createdAt).toLocaleDateString('zh-CN')}
+                    </span>
+                    <button class="btn btn-danger delete-btn">删除</button>
+                </div>
+            `;
+
+            const canvas = card.querySelector('.progress-canvas');
+            drawProgressRing(canvas, goal.current, goal.total, completed);
+
+            card.querySelector('.update-btn').addEventListener('click', () => {
+                const input = card.querySelector('.update-input');
+                const newValue = parseFloat(input.value);
+                if (!isNaN(newValue) && newValue >= 0) {
+                    updateGoal(goal.id, newValue);
+                }
+            });
+
+            card.querySelector('.update-input').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    const newValue = parseFloat(e.target.value);
+                    if (!isNaN(newValue) && newValue >= 0) {
+                        updateGoal(goal.id, newValue);
+                    }
+                }
+            });
+
+            card.querySelector('.delete-btn').addEventListener('click', () => {
+                if (confirm(`确定要删除「${goal.name}」吗？`)) {
+                    deleteGoal(goal.id);
+                }
+            });
+
+            return card;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function renderGoals() {
+            const grid = document.getElementById('goalsGrid');
+            const emptyState = document.getElementById('emptyState');
+
+            grid.innerHTML = '';
+
+            if (goals.length === 0) {
+                emptyState.style.display = 'block';
+                return;
+            }
+
+            emptyState.style.display = 'none';
+            goals.forEach(goal => {
+                grid.appendChild(createGoalCard(goal));
+            });
+        }
+
+        function addGoal(name, total, unit) {
+            const goal = {
+                id: generateId(),
+                name: name.trim(),
+                total: parseFloat(total),
+                unit: unit.trim(),
+                current: 0,
+                createdAt: Date.now()
+            };
+            goals.push(goal);
+            saveGoals();
+            renderGoals();
+        }
+
+        function updateGoal(id, newValue) {
+            const goal = goals.find(g => g.id === id);
+            if (goal) {
+                goal.current = newValue;
+                saveGoals();
+                renderGoals();
+            }
+        }
+
+        function deleteGoal(id) {
+            goals = goals.filter(g => g.id !== id);
+            saveGoals();
+            renderGoals();
+        }
+
+        function init() {
+            loadGoals();
+            renderGoals();
+
+            document.getElementById('addForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const name = document.getElementById('goalName').value;
+                const total = document.getElementById('goalTotal').value;
+                const unit = document.getElementById('goalUnit').value;
+
+                if (name && total && unit) {
+                    addGoal(name, total, unit);
+                    e.target.reset();
+                }
+            });
+        }
+
+        init();
+    </script>
+</body>
+</html>
